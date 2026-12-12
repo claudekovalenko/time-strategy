@@ -3,6 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#3b1f4a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Connection">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <title>Connection and alone time</title>
 <meta name="claude:search" content="A personal daily log of time spent with people and time spent alone, with ratings for loneliness, feeling loved and being triggered. Charts show a gradient of how loneliness changes with hours of connection, how trigger risk grows with days since real connection, what makes the person lonely or loved, and a plan built from it. Similar to a mood tracker or social battery journal.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -190,7 +198,7 @@ footer{padding:40px 0 60px;color:var(--mute);font-size:14px}
 
   <section>
     <h2>What you did</h2>
-    <p class="sub">The things in your control, including time on Hinge and Instagram. Shows how lonely you were that day and the next, compared with days you didn't do them. Red means it tends to come with lonelier days.</p>
+    <p class="sub">The things in your control, including time on apps. Shows how lonely you were that day and the next, compared with days you didn't do them. Red means it tends to come with lonelier days.</p>
     <div class="card" id="helps"></div>
   </section>
 
@@ -209,7 +217,10 @@ footer{padding:40px 0 60px;color:var(--mute);font-size:14px}
   <section>
     <details class="card">
       <summary>Back up, import or try demo data</summary>
-      <div class="row" style="margin-top:10px"><button type="button" id="copyJson">Copy all entries as JSON</button><button type="button" id="demoOn">Preview with demo data</button></div>
+      <div class="row" style="margin-top:10px"><button type="button" id="dlJson">Download backup</button><button type="button" id="copyJson">Copy all entries as JSON</button><button type="button" id="demoOn">Preview with demo data</button></div>
+      <label for="bulkTags">Add your own tags in bulk <span class="hint">one per line, starting with lonely:, loved: or did:. They're saved only on this device.</span></label>
+      <textarea id="bulkTags" placeholder="lonely: Plans got cancelled last minute&#10;loved: Friend checked in on me&#10;did: Went to the gym"></textarea>
+      <div class="row" style="margin-top:8px"><button type="button" id="doBulk">Add tags</button><span class="status" id="bulkStatus"></span></div>
       <label for="imp">Paste JSON or CSV to import <span class="hint">CSV columns: date,deep,light,online,alone,lonely,ok,drained,loved,triggered,trigger,lonelyFrom,lovedBy,helped,low,high,note (lists separated by ;)</span></label>
       <textarea id="imp"></textarea>
       <div class="row" style="margin-top:8px"><button type="button" id="doImp">Import</button><span class="status" id="impStatus"></span></div>
@@ -232,9 +243,9 @@ const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 const r1=n=>Math.round(n*10)/10;
 const GROUPS={
-  lonelyFrom:['Rejected or ignored by a girl','Not seen as cool','Hinge: no replies or got passed on','Instagram: saw I wasn\'t included','My emotions weren\'t seen','No one took care of how I felt','Felt like a loser in a social setting','Left out or not invited','No one reached out','Plans fell through','Conflict or tension','Missing someone','Long stretch alone'],
-  lovedBy:['Someone saw how I really felt','Someone took care of my feelings','Felt wanted or chosen','Got included or invited','Someone reached out first','Real one-on-one time','Deep conversation','Felt respected or looked up to','Hug or physical closeness','Kind or encouraging words','Someone remembered something','Laughed with someone','Time with family','Felt close to God','Felt blessed or grateful','Deeply prioritized what matters to me','Did what I wanted, not what I\'m supposed to'],
-  helped:['Used Hinge','Scrolled Instagram','Stayed off dating apps','Stayed off Instagram','Time to think and prioritize','Called a friend','Texted someone first','Made plans ahead','Walk outside','Exercise','Church or group','Prayer','Journaling','Music','Rest or nap','Cooked a real meal','Got out of the house','Therapy']
+  lonelyFrom:['Felt rejected','Felt unseen emotionally','No one took care of how I felt','Left out or not invited','Felt like I didn\'t fit in','No one reached out','Plans fell through','Conflict or tension','Missing someone','Long stretch alone'],
+  lovedBy:['Someone saw how I really felt','Someone took care of my feelings','Felt wanted or chosen','Got included or invited','Someone reached out first','Real one-on-one time','Deep conversation','Felt respected or looked up to','Hug or physical closeness','Kind or encouraging words','Someone remembered something','Laughed with someone','Time with family','Felt grateful','Deeply prioritized what matters to me','Did what I wanted, not what I\'m supposed to'],
+  helped:['Used a dating app','Scrolled social media','Took a break from social media','Time to think and prioritize','Called a friend','Texted someone first','Made plans ahead','Walk outside','Exercise','Church or group','Prayer','Journaling','Music','Rest or nap','Cooked a real meal','Got out of the house','Therapy']
 };
 const LS='cat-entries-v1',LST='cat-tags-v2';
 
@@ -258,7 +269,7 @@ for(const el of document.querySelectorAll('.scale')){
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=el.dataset.k,v=+b.dataset.v;form[k]=form[k]===v?null:v;paintScales()});
 }
 function paintScales(){for(const el of document.querySelectorAll('.scale'))for(const b of el.children)b.classList.toggle('on',form[el.dataset.k]===+b.dataset.v)}
-function allTags(g){const s=new Set([...GROUPS[g],...customTags[g]]);for(const e of Object.values(mine))(e[g]||[]).forEach(t=>s.add(t));return[...s]}
+function allTags(g){const s=new Set([...customTags[g],...GROUPS[g]]);for(const e of Object.values(mine))(e[g]||[]).forEach(t=>s.add(t));return[...s]}
 function paintTags(){for(const g in GROUPS)$('tags-'+g).innerHTML=allTags(g).map(t=>`<button type="button" class="${form[g].has(t)?'on':''}" data-t="${esc(t)}">${esc(t)}</button>`).join('')}
 function setTrig(v){form.triggered=v;$('trigYes').classList.toggle('on',v);$('trigNo').classList.toggle('on',!v);$('trigWrap').hidden=!v}
 $('trigYes').onclick=()=>setTrig(true);$('trigNo').onclick=()=>setTrig(false);
@@ -475,9 +486,9 @@ function makeDemo(){
     since=deep>=1?0:since+1;const tot=deep+light+online;
     const lonely=Math.max(0,Math.min(10,Math.round(7-tot*1.1+since*0.9+(rnd()*3-1.5))));
     const drained=tot>6?Math.min(10,Math.round(tot-1)):Math.round(rnd()*3);
-    const helped=[];let lonelyFromHinge=0;if(rnd()<0.35)helped.push('Walk outside');if(deep)helped.push('Saw someone in person');if(rnd()<0.3)helped.push('Journaling');if(online>1)helped.push('Called a friend');if(rnd()<0.2)helped.push('Music');if(rnd()<0.3){helped.push('Used Hinge');if(rnd()<0.6)lonelyFromHinge=1}
-    const lonelyFrom=lonelyFromHinge?['Hinge: no replies or got passed on']:[],lovedBy=[];const dow=parse(date).getDay();
-    if(since>=2&&rnd()<0.6)lonelyFrom.push('My emotions weren\'t seen');if((dow===0||dow===6)&&!deep&&rnd()<0.7)lonelyFrom.push('Felt like a loser in a social setting');if(rnd()<0.2)lonelyFrom.push('Instagram: saw I wasn\'t included');if(rnd()<0.1)lonelyFrom.push('Hinge: no replies or got passed on');
+    const helped=[];let rejectedToday=0;if(rnd()<0.35)helped.push('Walk outside');if(deep)helped.push('Saw someone in person');if(rnd()<0.3)helped.push('Journaling');if(online>1)helped.push('Called a friend');if(rnd()<0.2)helped.push('Music');if(rnd()<0.3){helped.push('Used a dating app');if(rnd()<0.6)rejectedToday=1}
+    const lonelyFrom=rejectedToday?['Felt rejected']:[],lovedBy=[];const dow=parse(date).getDay();
+    if(since>=2&&rnd()<0.6)lonelyFrom.push('Felt unseen emotionally');if((dow===0||dow===6)&&!deep&&rnd()<0.7)lonelyFrom.push('Felt like I didn\'t fit in');if(rnd()<0.2)lonelyFrom.push('Left out or not invited');if(rnd()<0.1)lonelyFrom.push('Felt rejected');
     if(deep>=1&&rnd()<0.7)lovedBy.push('Real one-on-one time');if(online&&rnd()<0.4)lovedBy.push('Someone reached out first');if(deep>=2&&rnd()<0.5)lovedBy.push('Someone saw how I really felt');if(rnd()<0.2)lovedBy.push('Deeply prioritized what matters to me');if(light&&rnd()<0.3)lovedBy.push('Laughed with someone');
     const lb=lonelyFrom.length*0.8;const l2=Math.max(0,Math.min(10,lonely+Math.round(lb)));
     const loved=Math.max(0,Math.min(10,Math.round(2+lovedBy.length*2+deep*0.6+rnd()*2-lonelyFrom.length)));
@@ -494,7 +505,7 @@ function parseCsv(t){const lines=t.trim().split(/\r?\n/);const head=lines.shift(
   return lines.map(l=>{const c=[];let cur='',q=false;for(const ch of l){if(ch=='"'){q=!q}else if(ch==','&&!q){c.push(cur);cur=''}else cur+=ch}c.push(cur);const o={};head.forEach((h,i)=>o[h]=(c[i]||'').trim());return o})}
 $('doImp').onclick=async()=>{
   const t=$('imp').value.trim();if(!t)return;let arr;
-  try{arr=t.startsWith('[')||t.startsWith('{')?JSON.parse(t):parseCsv(t);if(!Array.isArray(arr))arr=Object.values(arr)}catch(e){$('impStatus').textContent='Could not read that. Check it is JSON or CSV with a header row.';return}
+  try{arr=t.startsWith('[')||t.startsWith('{')?JSON.parse(t):parseCsv(t);if(arr&&!Array.isArray(arr)&&Array.isArray(arr.entries)){if(arr.tags)for(const g in customTags)for(const t of arr.tags[g]||[])if(!customTags[g].includes(t))customTags[g].push(t);try{localStorage.setItem(LST,JSON.stringify(customTags))}catch(e){}paintTags();arr=arr.entries}if(!Array.isArray(arr))arr=Object.values(arr)}catch(e){$('impStatus').textContent='Could not read that. Check it is JSON or CSV with a header row.';return}
   let n=0;
   for(const r of arr){const date=String(r.date||'').slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;
     const opt=v=>v===''||v==null?null:Math.max(0,Math.min(10,num(v)));
@@ -507,9 +518,29 @@ $('doImp').onclick=async()=>{
   $('impStatus').textContent=`Imported ${n} day${n===1?'':'s'}.`;
 };
 
+/* bulk tags */
+$('doBulk').onclick=()=>{
+  const map={lonely:'lonelyFrom',loved:'lovedBy',did:'helped',help:'helped',helped:'helped'};let n=0,bad=0;
+  for(const line of $('bulkTags').value.split(/\r?\n/)){const m=line.match(/^\s*(\w+)\s*:\s*(.+?)\s*$/);if(!m){if(line.trim())bad++;continue}
+    const g=map[m[1].toLowerCase()];if(!g){bad++;continue}if(!customTags[g].includes(m[2])){customTags[g].push(m[2]);n++}}
+  try{localStorage.setItem(LST,JSON.stringify(customTags))}catch(e){}
+  paintTags();$('bulkTags').value='';$('bulkStatus').textContent=`Added ${n} tag${n===1?'':'s'}.`+(bad?` Skipped ${bad} line${bad>1?'s':''} without lonely:, loved: or did:.`:'');
+};
+/* download backup (works in the installed app; blocked inside Claude) */
+$('dlJson').onclick=()=>{
+  try{const blob=new Blob([JSON.stringify({entries:Object.values(mine),tags:customTags},null,1)],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='connection-backup-'+ymd(new Date())+'.json';document.body.appendChild(a);a.click();a.remove();
+    $('impStatus').textContent='Backup downloaded.'}catch(e){$('impStatus').textContent='Download was blocked here. Use Copy instead.'}
+};
+/* installed app: keep storage and work offline */
+if(location.protocol==='https:'&&window.top===window){
+  try{navigator.storage?.persist?.()}catch(e){}
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
 /* boot */
 loadForm(ymd(new Date()));render();
-$('where').textContent='Saved in this browser for now.';
+$('where').textContent='Your entries are saved only on this device. Tap Download backup now and then so you don\'t lose them.';
 (async()=>{
   try{
     if(!window.claude||!claude.use)return;

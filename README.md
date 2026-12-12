@@ -17,4 +17,11 @@ Views:
 - **What you did for yourself**: the things in your control, and how lonely you felt that day and the next.
 - **Your plan**: your limits (hours with people, days without close connection, hours alone), what to plan more of, and what to watch out for. It's all built from your own entries.
 
-Live page: https://claude.ai/artifact/GVvHZHdidf6QUYbjLUx2Fo (entries are saved privately to your account).
+## Install as an app (PWA)
+
+Hosted with GitHub Pages at https://claudekovalenko.github.io/time-strategy/ once Pages is turned on (Settings → Pages → Deploy from a branch → this branch, `/ (root)`).
+
+- **iPhone:** open the link in Safari → Share → Add to Home Screen.
+- **Android:** open it in Chrome → menu → Install app.
+
+It works offline. **Entries and personal tags stay only on the device.** Nothing is sent anywhere, and this repo holds only generic tags. Use **Download backup** now and then, and **Paste JSON to import** to restore a backup or move to a new phone. To add your own tags in one go, paste lines like `lonely: …`, `loved: …`, `did: …` under "Back up, import or try demo data".
