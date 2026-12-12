@@ -128,7 +128,7 @@ footer{padding:40px 0 60px;color:var(--mute);font-size:14px}
       <div id="trigWrap" hidden><label for="trigger">What set it off?</label><input id="trigger" placeholder="e.g. no one texted back all evening"></div>
       <div class="tagGroup" data-g="lonelyFrom"><label>What made you feel lonely? <span class="hint">tap all that apply</span></label></div>
       <div class="tagGroup" data-g="lovedBy"><label>What made you feel loved or good?</label></div>
-      <div class="tagGroup" data-g="helped"><label>What did you do for yourself?</label></div>
+      <div class="tagGroup" data-g="helped"><label>What did you do today? <span class="hint">including apps, so you can see what they do to you</span></label></div>
       <label for="low">Loneliest moment <span class="hint">optional</span></label>
       <input id="low" placeholder="e.g. Sunday afternoon, scrolling photos of friends hanging out">
       <label for="high">Moment you felt most loved <span class="hint">optional</span></label>
@@ -189,8 +189,8 @@ footer{padding:40px 0 60px;color:var(--mute);font-size:14px}
   </section>
 
   <section>
-    <h2>What you did for yourself</h2>
-    <p class="sub">The things in your own control, and how lonely you were that day and the next, compared with days you didn't do them.</p>
+    <h2>What you did</h2>
+    <p class="sub">The things in your control, including time on Hinge and Instagram. Shows how lonely you were that day and the next, compared with days you didn't do them. Red means it tends to come with lonelier days.</p>
     <div class="card" id="helps"></div>
   </section>
 
@@ -232,9 +232,9 @@ const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 const r1=n=>Math.round(n*10)/10;
 const GROUPS={
-  lonelyFrom:['No one reached out','Plans fell through','Left out or not invited','Long stretch alone','Weekend or evening with nothing planned','Saw others together online','Conflict or tension','Felt misunderstood','Came home to an empty place','Low after a big social day','Holiday or special day','Missing someone'],
-  lovedBy:['Someone reached out first','Real one-on-one time','Deep conversation','Hug or physical closeness','Kind or encouraging words','Someone remembered something','Someone helped me out','Got included or invited','Laughed with someone','Felt seen or understood','Time with family','Felt close to God'],
-  helped:['Called a friend','Texted someone first','Made plans ahead','Walk outside','Exercise','Church or group','Prayer','Journaling','Music','Rest or nap','Cooked a real meal','Got out of the house','Therapy','Time with a pet']
+  lonelyFrom:['Rejected or ignored by a girl','Not seen as cool','Hinge: no replies or got passed on','Instagram: saw I wasn\'t included','My emotions weren\'t seen','No one took care of how I felt','Felt like a loser in a social setting','Left out or not invited','No one reached out','Plans fell through','Conflict or tension','Missing someone','Long stretch alone'],
+  lovedBy:['Someone saw how I really felt','Someone took care of my feelings','Felt wanted or chosen','Got included or invited','Someone reached out first','Real one-on-one time','Deep conversation','Felt respected or looked up to','Hug or physical closeness','Kind or encouraging words','Someone remembered something','Laughed with someone','Time with family','Felt close to God','Felt blessed or grateful','Deeply prioritized what matters to me','Did what I wanted, not what I\'m supposed to'],
+  helped:['Used Hinge','Scrolled Instagram','Stayed off dating apps','Stayed off Instagram','Time to think and prioritize','Called a friend','Texted someone first','Made plans ahead','Walk outside','Exercise','Church or group','Prayer','Journaling','Music','Rest or nap','Cooked a real meal','Got out of the house','Therapy']
 };
 const LS='cat-entries-v1',LST='cat-tags-v2';
 
@@ -391,11 +391,12 @@ function renderPlan(enough,run,al){
   const love=RES.lv.filter(r=>(r.loved??0)>0||(r.lonely??0)<0).slice(0,4).map(r=>`<b>${esc(r.t)}</b>${r.loved!=null?` (felt loved +${r1(r.loved)})`:r.lonely!=null?` (loneliness ${r1(r.lonely)})`:''}`);
   const help=RES.hp.filter(r=>r.lonely<0).slice(0,3).map(r=>`<b>${esc(r.t)}</b> (loneliness ${r1(r.lonely)})`);
   const watch=RES.lm.filter(r=>r.lonely>0||r.trig>0).slice(0,4).map(r=>`<b>${esc(r.t)}</b>${r.lonely!=null?` (+${r1(r.lonely)} lonelier`:''}${r.trig>0?`, triggered ${Math.round(r.trig*100)} pts more often`:''})`);
+  const avoid=RES.hp.filter(r=>r.lonely>0.5).sort((x,y)=>y.lonely-x.lonely).slice(0,3).map(r=>`<b>${esc(r.t)}</b> (+${r1(r.lonely)} lonelier)`);
   const firstHelp=RES.hp.find(r=>r.lonely<0)||RES.lv.find(r=>(r.loved??0)>0);
   const none='<p class="hint" style="margin:0">Not enough entries yet. This fills in as you log.</p>';
   $('plan').innerHTML=`<div class="card p1"><h3>Your limits</h3>${protect.length?li(protect):none}</div>
   <div class="card p2"><h3>Plan more of</h3>${love.length||help.length?`${love.length?`<p style="margin:0 0 4px">What makes you feel loved:</p>${li(love)}`:''}${help.length?`<p style="margin:10px 0 4px">What you can do yourself:</p>${li(help)}`:''}`:none}</div>
-  <div class="card p3"><h3>Watch out for</h3>${watch.length?li(watch)+(firstHelp?`<p style="margin:10px 0 0;font-size:15px">When one of these comes up, try <b>${esc(firstHelp.t)}</b> early, before the loneliness builds.</p>`:''):none}</div>`;
+  <div class="card p3"><h3>Watch out for</h3>${watch.length||avoid.length?li(watch)+(avoid.length?`<p style="margin:10px 0 4px">Things you do that come with lonelier days:</p>${li(avoid)}`:'')+(firstHelp?`<p style="margin:10px 0 0;font-size:15px">When one of these comes up, try <b>${esc(firstHelp.t)}</b> early, before the loneliness builds.</p>`:''):none}</div>`;
 }
 function renderKpis(rows){
   const last=rows.slice(-14);
@@ -474,10 +475,10 @@ function makeDemo(){
     since=deep>=1?0:since+1;const tot=deep+light+online;
     const lonely=Math.max(0,Math.min(10,Math.round(7-tot*1.1+since*0.9+(rnd()*3-1.5))));
     const drained=tot>6?Math.min(10,Math.round(tot-1)):Math.round(rnd()*3);
-    const helped=[];if(rnd()<0.35)helped.push('Walk outside');if(deep)helped.push('Saw someone in person');if(rnd()<0.3)helped.push('Journaling');if(online>1)helped.push('Called a friend');if(rnd()<0.2)helped.push('Music');
-    const lonelyFrom=[],lovedBy=[];const dow=parse(date).getDay();
-    if(since>=2&&rnd()<0.6)lonelyFrom.push('Long stretch alone');if((dow===0||dow===6)&&!deep&&rnd()<0.7)lonelyFrom.push('Weekend or evening with nothing planned');if(rnd()<0.15)lonelyFrom.push('Saw others together online');if(rnd()<0.1)lonelyFrom.push('Plans fell through');
-    if(deep>=1&&rnd()<0.7)lovedBy.push('Real one-on-one time');if(online&&rnd()<0.4)lovedBy.push('Someone reached out first');if(deep>=2&&rnd()<0.5)lovedBy.push('Deep conversation');if(light&&rnd()<0.3)lovedBy.push('Laughed with someone');
+    const helped=[];let lonelyFromHinge=0;if(rnd()<0.35)helped.push('Walk outside');if(deep)helped.push('Saw someone in person');if(rnd()<0.3)helped.push('Journaling');if(online>1)helped.push('Called a friend');if(rnd()<0.2)helped.push('Music');if(rnd()<0.3){helped.push('Used Hinge');if(rnd()<0.6)lonelyFromHinge=1}
+    const lonelyFrom=lonelyFromHinge?['Hinge: no replies or got passed on']:[],lovedBy=[];const dow=parse(date).getDay();
+    if(since>=2&&rnd()<0.6)lonelyFrom.push('My emotions weren\'t seen');if((dow===0||dow===6)&&!deep&&rnd()<0.7)lonelyFrom.push('Felt like a loser in a social setting');if(rnd()<0.2)lonelyFrom.push('Instagram: saw I wasn\'t included');if(rnd()<0.1)lonelyFrom.push('Hinge: no replies or got passed on');
+    if(deep>=1&&rnd()<0.7)lovedBy.push('Real one-on-one time');if(online&&rnd()<0.4)lovedBy.push('Someone reached out first');if(deep>=2&&rnd()<0.5)lovedBy.push('Someone saw how I really felt');if(rnd()<0.2)lovedBy.push('Deeply prioritized what matters to me');if(light&&rnd()<0.3)lovedBy.push('Laughed with someone');
     const lb=lonelyFrom.length*0.8;const l2=Math.max(0,Math.min(10,lonely+Math.round(lb)));
     const loved=Math.max(0,Math.min(10,Math.round(2+lovedBy.length*2+deep*0.6+rnd()*2-lonelyFrom.length)));
     out[date]={date,deep,light,online,alone:Math.max(0,16-tot-Math.round(rnd()*4)),lonely:l2,ok:Math.max(0,10-l2+Math.round(rnd()*2)-1),drained,loved,triggered:l2>=7&&rnd()<0.75,trigger:'',helped,lonelyFrom,lovedBy,low:i<6&&lonelyFrom.length?'Demo: quiet evening, nobody around':'',high:i<6&&lovedBy.length?'Demo: long talk that felt really close':'',note:''};
