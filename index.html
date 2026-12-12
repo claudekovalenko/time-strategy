@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Connection and alone time</title>
-<meta name="claude:search" content="A personal daily log of time spent with people and time spent alone, with ratings for loneliness, steadiness and being triggered. Charts show a gradient of how loneliness changes with hours of connection, how trigger risk grows with days since real connection, and which habits help. Similar to a mood tracker or social battery journal.">
+<meta name="claude:search" content="A personal daily log of time spent with people and time spent alone, with ratings for loneliness, feeling loved and being triggered. Charts show a gradient of how loneliness changes with hours of connection, how trigger risk grows with days since real connection, what makes the person lonely or loved, and a plan built from it. Similar to a mood tracker or social battery journal.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -80,6 +80,12 @@ th{color:var(--mute);font-weight:600}
 .banner{background:var(--peach);color:var(--ink);padding:10px 14px;border-radius:10px;font-size:14px;margin-top:14px;display:none}
 .empty{color:var(--mute);font-size:15px;padding:16px;border:1px dashed var(--line);border-radius:10px}
 details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.plan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:860px){.plan{grid-template-columns:minmax(0,1fr)}}
+.plan .card h3{margin-bottom:10px}.plan ul{margin:0;padding-left:20px}.plan li{margin:6px 0}
+.plan .p1{border-top:6px solid var(--s4)}.plan .p2{border-top:6px solid var(--good)}.plan .p3{border-top:6px solid var(--accent)}
+.moment{padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}.moment span{color:var(--mute);font-size:13px;margin-right:8px}
+.tagGroup .row{margin-top:8px}
 footer{padding:40px 0 60px;color:var(--mute);font-size:14px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.bar{grid-template-columns:7em minmax(0,1fr) 5.5em}}
 </style>
@@ -89,7 +95,7 @@ footer{padding:40px 0 60px;color:var(--mute);font-size:14px}
 <header>
   <div class="wrap">
     <h1>Connection and alone time</h1>
-    <p>Log each day in under a minute. Over time this shows how much time with people keeps loneliness away, how long you can be alone before you get triggered, and what actually helps.</p>
+    <p>Log each day in under a minute. Over time this shows how much time with people keeps loneliness away, how long you can be alone before you get triggered, what makes you lonely, what makes you feel loved, and a plan built from all of it.</p>
     <div id="finding">Log a few days, or fill in past ones, and your pattern will show up here.</div>
     <div class="banner" id="demoBanner">You're looking at made-up demo data, not your entries. <button id="demoOff" style="min-height:34px;margin-left:8px">Back to my data</button></div>
   </div>
@@ -115,12 +121,18 @@ footer{padding:40px 0 60px;color:var(--mute);font-size:14px}
       <div class="scale" data-k="ok"></div>
       <label>Socially drained? <span class="hint">optional, catches the "too much people" end</span></label>
       <div class="scale" data-k="drained"></div>
+      <label>How loved or cared for did you feel? <span class="hint">0 = not at all, 10 = deeply</span></label>
+      <div class="scale" data-k="loved"></div>
       <label>Did you get triggered?</label>
       <div class="row"><button type="button" id="trigNo" class="on">No</button><button type="button" id="trigYes">Yes</button></div>
       <div id="trigWrap" hidden><label for="trigger">What set it off?</label><input id="trigger" placeholder="e.g. no one texted back all evening"></div>
-      <label>What did you do that helped? <span class="hint">tap all that apply</span></label>
-      <div class="tags" id="tags"></div>
-      <div class="row" style="margin-top:8px"><input id="newTag" placeholder="Add your own" style="flex:1"><button type="button" id="addTag">Add</button></div>
+      <div class="tagGroup" data-g="lonelyFrom"><label>What made you feel lonely? <span class="hint">tap all that apply</span></label></div>
+      <div class="tagGroup" data-g="lovedBy"><label>What made you feel loved or good?</label></div>
+      <div class="tagGroup" data-g="helped"><label>What did you do for yourself?</label></div>
+      <label for="low">Loneliest moment <span class="hint">optional</span></label>
+      <input id="low" placeholder="e.g. Sunday afternoon, scrolling photos of friends hanging out">
+      <label for="high">Moment you felt most loved <span class="hint">optional</span></label>
+      <input id="high" placeholder="e.g. Sam remembered my interview and called after">
       <label for="note">Notes</label>
       <textarea id="note" placeholder="Anything about who you saw, how it felt, what you needed"></textarea>
       <div class="row" style="margin-top:14px"><button class="primary" type="submit" id="save">Save day</button><button type="button" id="clearForm">New entry</button><span class="status" id="status"></span></div>
@@ -164,9 +176,28 @@ footer{padding:40px 0 60px;color:var(--mute);font-size:14px}
   </section>
 
   <section>
-    <h2>What helps</h2>
-    <p class="sub">For each thing you tagged at least twice: how much lonelier or less lonely you were that day and the next day, compared with days you didn't do it. Green means it helped. This shows things that go together, not proof that one causes the other.</p>
+    <h2>What makes you lonely, and what makes you feel loved</h2>
+    <p class="sub">Each thing you've tagged at least twice, compared with days it didn't happen. Numbers are points on the 0–10 scale. Green is good for you, red is hard on you. These show what tends to happen together, not proof that one causes the other.</p>
+    <div class="grid2">
+      <div class="card"><h3>Lonely-makers</h3><p class="hint" style="font-size:14px;margin:4px 0 10px">Ranked by how much lonelier you felt on those days.</p><div id="lonelyMakers"></div></div>
+      <div class="card"><h3>Love-makers</h3><p class="hint" style="font-size:14px;margin:4px 0 10px">Ranked by how much more loved you felt on those days.</p><div id="loveMakers"></div></div>
+    </div>
+    <div class="grid2" style="margin-top:20px">
+      <div class="card"><h3>Recent loneliest moments</h3><div id="lows" style="margin-top:10px"></div></div>
+      <div class="card"><h3>Recent moments you felt loved</h3><div id="highs" style="margin-top:10px"></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>What you did for yourself</h2>
+    <p class="sub">The things in your own control, and how lonely you were that day and the next, compared with days you didn't do them.</p>
     <div class="card" id="helps"></div>
+  </section>
+
+  <section>
+    <h2>Your plan</h2>
+    <p class="sub">Built from your own entries. It fills in and sharpens as you log more days.</p>
+    <div class="plan" id="plan"></div>
   </section>
 
   <section>
@@ -179,7 +210,7 @@ footer{padding:40px 0 60px;color:var(--mute);font-size:14px}
     <details class="card">
       <summary>Back up, import or try demo data</summary>
       <div class="row" style="margin-top:10px"><button type="button" id="copyJson">Copy all entries as JSON</button><button type="button" id="demoOn">Preview with demo data</button></div>
-      <label for="imp">Paste JSON or CSV to import <span class="hint">CSV columns: date,deep,light,online,alone,lonely,ok,drained,triggered,trigger,helped,note (helped separated by ;)</span></label>
+      <label for="imp">Paste JSON or CSV to import <span class="hint">CSV columns: date,deep,light,online,alone,lonely,ok,drained,loved,triggered,trigger,lonelyFrom,lovedBy,helped,low,high,note (lists separated by ;)</span></label>
       <textarea id="imp"></textarea>
       <div class="row" style="margin-top:8px"><button type="button" id="doImp">Import</button><span class="status" id="impStatus"></span></div>
     </details>
@@ -200,26 +231,35 @@ const fmtDate=s=>parse(s).toLocaleDateString(undefined,{month:'short',day:'numer
 const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 const r1=n=>Math.round(n*10)/10;
-const DEFAULT_TAGS=['Called a friend','Saw someone in person','Walk outside','Exercise','Church or group','Prayer','Journaling','Texted someone first','Music','Rest or nap','Cooked a real meal','Got out of the house','Therapy','Time with a pet'];
-const LS='cat-entries-v1',LST='cat-tags-v1';
+const GROUPS={
+  lonelyFrom:['No one reached out','Plans fell through','Left out or not invited','Long stretch alone','Weekend or evening with nothing planned','Saw others together online','Conflict or tension','Felt misunderstood','Came home to an empty place','Low after a big social day','Holiday or special day','Missing someone'],
+  lovedBy:['Someone reached out first','Real one-on-one time','Deep conversation','Hug or physical closeness','Kind or encouraging words','Someone remembered something','Someone helped me out','Got included or invited','Laughed with someone','Felt seen or understood','Time with family','Felt close to God'],
+  helped:['Called a friend','Texted someone first','Made plans ahead','Walk outside','Exercise','Church or group','Prayer','Journaling','Music','Rest or nap','Cooked a real meal','Got out of the house','Therapy','Time with a pet']
+};
+const LS='cat-entries-v1',LST='cat-tags-v2';
 
 let mine={},demo=null,db=null,coll=null;
-let customTags=[];try{customTags=JSON.parse(localStorage.getItem(LST)||'[]')}catch(e){}
+let customTags={lonelyFrom:[],lovedBy:[],helped:[]};
+try{const v2=JSON.parse(localStorage.getItem(LST)||'null');if(v2)Object.assign(customTags,v2);else customTags.helped=JSON.parse(localStorage.getItem('cat-tags-v1')||'[]')}catch(e){}
 let win=1,kind='all';
 const data=()=>demo||mine;
 
 /* ---------- form ---------- */
-const form={lonely:null,ok:null,drained:null,triggered:false,helped:new Set()};
+const form={lonely:null,ok:null,drained:null,loved:null,triggered:false,helped:new Set(),lonelyFrom:new Set(),lovedBy:new Set()};
+for(const el of document.querySelectorAll('.tagGroup')){const g=el.dataset.g;
+  el.insertAdjacentHTML('beforeend',`<div class="tags" id="tags-${g}"></div><div class="row"><input id="new-${g}" placeholder="Add your own" style="flex:1"><button type="button" data-add="${g}">Add</button></div>`);
+  $('tags-'+g).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.t;form[g].has(t)?form[g].delete(t):form[g].add(t);paintTags()});
+  const add=()=>{const t=$('new-'+g).value.trim();if(!t)return;if(!customTags[g].includes(t)){customTags[g].push(t);try{localStorage.setItem(LST,JSON.stringify(customTags))}catch(e){}}form[g].add(t);$('new-'+g).value='';paintTags()};
+  el.querySelector('[data-add]').onclick=add;
+  $('new-'+g).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();add()}});
+}
 for(const el of document.querySelectorAll('.scale')){
   el.innerHTML=Array.from({length:11},(_,i)=>`<button type="button" data-v="${i}" aria-label="${i}">${i}</button>`).join('');
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=el.dataset.k,v=+b.dataset.v;form[k]=form[k]===v?null:v;paintScales()});
 }
 function paintScales(){for(const el of document.querySelectorAll('.scale'))for(const b of el.children)b.classList.toggle('on',form[el.dataset.k]===+b.dataset.v)}
-function allTags(){const s=new Set([...DEFAULT_TAGS,...customTags]);for(const e of Object.values(mine))(e.helped||[]).forEach(t=>s.add(t));return[...s]}
-function paintTags(){$('tags').innerHTML=allTags().map(t=>`<button type="button" class="${form.helped.has(t)?'on':''}" data-t="${esc(t)}">${esc(t)}</button>`).join('')}
-$('tags').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.t;form.helped.has(t)?form.helped.delete(t):form.helped.add(t);paintTags()});
-$('addTag').onclick=()=>{const t=$('newTag').value.trim();if(!t)return;if(!customTags.includes(t)){customTags.push(t);try{localStorage.setItem(LST,JSON.stringify(customTags))}catch(e){}}form.helped.add(t);$('newTag').value='';paintTags()};
-$('newTag').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('addTag').click()}});
+function allTags(g){const s=new Set([...GROUPS[g],...customTags[g]]);for(const e of Object.values(mine))(e[g]||[]).forEach(t=>s.add(t));return[...s]}
+function paintTags(){for(const g in GROUPS)$('tags-'+g).innerHTML=allTags(g).map(t=>`<button type="button" class="${form[g].has(t)?'on':''}" data-t="${esc(t)}">${esc(t)}</button>`).join('')}
 function setTrig(v){form.triggered=v;$('trigYes').classList.toggle('on',v);$('trigNo').classList.toggle('on',!v);$('trigWrap').hidden=!v}
 $('trigYes').onclick=()=>setTrig(true);$('trigNo').onclick=()=>setTrig(false);
 
@@ -227,8 +267,9 @@ function loadForm(date){
   const e=mine[date]||{};
   $('date').value=date;
   for(const k of['deep','light','online','alone'])$(k).value=e[k]??'';
-  form.lonely=e.lonely??null;form.ok=e.ok??null;form.drained=e.drained??null;
-  form.helped=new Set(e.helped||[]);setTrig(!!e.triggered);$('trigger').value=e.trigger||'';$('note').value=e.note||'';
+  form.lonely=e.lonely??null;form.ok=e.ok??null;form.drained=e.drained??null;form.loved=e.loved??null;
+  for(const g in GROUPS)form[g]=new Set(e[g]||[]);
+  setTrig(!!e.triggered);$('trigger').value=e.trigger||'';$('note').value=e.note||'';$('low').value=e.low||'';$('high').value=e.high||'';
   $('formTitle').textContent=date===ymd(new Date())?'Today':fmtDate(date);
   $('save').textContent=mine[date]?'Update day':'Save day';
   paintScales();paintTags();
@@ -241,8 +282,9 @@ $('form').addEventListener('submit',async ev=>{
   const date=$('date').value;if(!date){$('status').textContent='Pick a date first.';return}
   if(form.lonely==null){$('status').textContent='Add a loneliness rating so the charts can use this day.';return}
   const e={date,deep:num($('deep').value),light:num($('light').value),online:num($('online').value),alone:num($('alone').value),
-    lonely:form.lonely,ok:form.ok,drained:form.drained,triggered:form.triggered,trigger:form.triggered?$('trigger').value.trim():'',
-    helped:[...form.helped],note:$('note').value.trim(),savedAt:new Date().toISOString()};
+    lonely:form.lonely,ok:form.ok,drained:form.drained,loved:form.loved,triggered:form.triggered,trigger:form.triggered?$('trigger').value.trim():'',
+    helped:[...form.helped],lonelyFrom:[...form.lonelyFrom],lovedBy:[...form.lovedBy],low:$('low').value.trim(),high:$('high').value.trim(),
+    note:$('note').value.trim(),savedAt:new Date().toISOString()};
   await save(e);$('status').textContent='Saved '+fmtDate(date)+'.';$('save').textContent='Update day';
 });
 
@@ -260,6 +302,7 @@ async function remove(date){
 lsLoad();
 
 /* ---------- analysis ---------- */
+let lastDrain=null;
 function sorted(){return Object.values(data()).filter(e=>e&&e.date&&e.lonely!=null).sort((a,b)=>a.date<b.date?-1:1)}
 function social(e){if(!e)return null;if(kind==='deep')return e.deep||0;if(kind==='inperson')return(e.deep||0)+(e.light||0);return(e.deep||0)+(e.light||0)+(e.online||0)}
 function windowed(e){const d=data();const v=[];for(let i=0;i<win;i++){const x=d[addDays(e.date,-i)];if(x)v.push(social(x))}return avg(v)}
@@ -272,7 +315,7 @@ function renderGradient(rows){
   const b=BINS.map(([lo,hi,l])=>({l,lo,hi,lon:[],dr:[],tr:0}));
   for(const e of rows){const s=windowed(e);const k=b.find(x=>s>=x.lo&&s<x.hi)||b[b.length-1];k.lon.push(e.lonely);if(e.drained!=null)k.dr.push(e.drained);if(e.triggered)k.tr++}
   const used=b.filter(x=>x.lon.length);
-  let enough=null,drain=null;
+  let enough=null,drain=null;lastDrain=null;
   for(const x of used){x.a=avg(x.lon);x.d=avg(x.dr)}
   for(const x of used){if(x.lon.length>=2&&x.a<=4&&x.lo>0){enough=x;break}}
   for(const x of used){if(x.dr.length>=2&&x.d>=6&&(!enough||x.lo>=enough.lo)){drain=x;break}}
@@ -282,6 +325,7 @@ function renderGradient(rows){
   <div class="bars">${used.map(x=>`<div class="bar"><span>${x.l}</span><div class="track"><div class="fill${x===enough?'':''}" style="width:${x.a*10}%"></div></div><span class="val">lonely ${r1(x.a)}</span></div>`).join('')}</div>
   <p style="margin:16px 0 0">${enough?`<b>Your "enough" line:</b> at about <b>${enough.l}</b> a day${win>1?` (averaged over ${win} days)`:''}, your loneliness drops to ${r1(enough.a)} or lower.`:'No "enough" line yet: no group of 2+ days has loneliness at 4 or under. Keep logging.'}
   ${drain?` <b>Drained line:</b> from about <b>${drain.l}</b> you start feeling socially drained (${r1(drain.d)}/10), so your sweet spot is between those.`:''}</p>`;
+  lastDrain=drain;
   return enough;
 }
 function rateBars(el,groups,label){
@@ -302,27 +346,56 @@ function renderAlone(rows){
   for(const e of rows){const s=e.alone||0;const g=G.find(x=>s>=x.lo&&s<x.hi);g.n++;g.lon+=e.lonely;if(e.triggered)g.t++}
   return rateBars($('aloneHrs'),G,' alone');
 }
-function renderHelps(rows){
-  const d=data();const tags=new Set();rows.forEach(e=>(e.helped||[]).forEach(t=>tags.add(t)));
+function compare(rows,g){
+  const d=data();const tags=new Set();rows.forEach(e=>(e[g]||[]).forEach(t=>tags.add(t)));
+  const diff=(w,wo,f)=>{const a=w.map(f).filter(v=>v!=null),b=wo.map(f).filter(v=>v!=null);return a.length>=2&&b.length>=2?avg(a)-avg(b):null};
+  const nx=e=>d[addDays(e.date,1)]?.lonely;
   const res=[];
   for(const t of tags){
-    const w=rows.filter(e=>(e.helped||[]).includes(t)),wo=rows.filter(e=>!(e.helped||[]).includes(t));
+    const w=rows.filter(e=>(e[g]||[]).includes(t)),wo=rows.filter(e=>!(e[g]||[]).includes(t));
     if(w.length<2||wo.length<2)continue;
-    const same=avg(w.map(e=>e.lonely))-avg(wo.map(e=>e.lonely));
-    const nx=e=>d[addDays(e.date,1)]?.lonely;
-    const nw=w.map(nx).filter(v=>v!=null),nwo=wo.map(nx).filter(v=>v!=null);
-    const next=nw.length>=2&&nwo.length>=2?avg(nw)-avg(nwo):null;
-    const tw=w.filter(e=>e.triggered).length/w.length,two=wo.filter(e=>e.triggered).length/wo.length;
-    res.push({t,n:w.length,same,next,trig:tw-two});
+    res.push({t,n:w.length,lonely:diff(w,wo,e=>e.lonely),next:diff(w,wo,nx),loved:diff(w,wo,e=>e.loved),ok:diff(w,wo,e=>e.ok),
+      trig:w.filter(e=>e.triggered).length/w.length-wo.filter(e=>e.triggered).length/wo.length,trigN:w.filter(e=>e.triggered).length});
   }
-  if(!res.length){$('helps').innerHTML='<div class="empty">Tag what you did on at least 2 days (and leave it off at least 2 others) to compare.</div>';return null}
-  res.sort((a,b)=>a.same-b.same);
-  const max=Math.max(1,...res.map(r=>Math.abs(r.same)),...res.map(r=>Math.abs(r.next||0)));
-  const dv=v=>v==null?'<div class="div"><div class="neg"></div><div class="pos"></div></div>':`<div class="div"><div class="neg">${v<0?`<i style="width:${-v/max*100}%"></i>`:''}</div><div class="pos">${v>0?`<i style="width:${v/max*100}%"></i>`:''}</div></div>`;
-  const sg=v=>v==null?'–':(v>0?'+':'')+r1(v);
-  $('helps').innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>Thing you did</th><th>Days</th><th>Loneliness that day</th><th>Next day</th><th>Triggered</th></tr></thead><tbody>${res.map(r=>`<tr><td>${esc(r.t)}</td><td>${r.n}</td><td><div class="row" style="flex-wrap:nowrap;gap:8px"><div style="flex:1;min-width:80px">${dv(r.same)}</div><span class="val" style="width:3em">${sg(r.same)}</span></div></td><td><div class="row" style="flex-wrap:nowrap;gap:8px"><div style="flex:1;min-width:80px">${dv(r.next)}</div><span class="val" style="width:3em">${sg(r.next)}</span></div></td><td>${r.trig<0?'':r.trig>0?'+':''}${Math.round(r.trig*100)} pts</td></tr>`).join('')}</tbody></table></div>
-  <p class="hint" style="font-size:14px;margin:10px 0 0">Loneliness numbers are points on the 0–10 scale against days without it. Below zero (green) means less lonely.</p>`;
-  return res[0].same<0?res[0]:null;
+  return res;
+}
+/* cols: [label,key,goodWhenNegative] */
+function table(el,res,cols,empty){
+  if(!res.length){el.innerHTML=`<div class="empty">${empty}</div>`;return}
+  const max=Math.max(1,...res.flatMap(r=>cols.map(c=>Math.abs(r[c[1]]||0))));
+  const dv=(v,neg)=>{if(v==null)return'<span class="hint">not enough yet</span>';const good=neg?v<0:v>0;const w=Math.abs(v)/max*50;
+    return`<div class="row" style="flex-wrap:nowrap;gap:8px"><div class="div" style="flex:1;min-width:70px"><div class="neg">${v<0?`<i style="width:${w*2}%;background:${good?'var(--good)':'var(--accent)'}"></i>`:''}</div><div class="pos">${v>0?`<i style="width:${w*2}%;background:${good?'var(--good)':'var(--accent)'}"></i>`:''}</div></div><span class="val" style="width:3em">${v>0?'+':''}${r1(v)}</span></div>`};
+  el.innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>What</th><th>Days</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}<th>Triggered</th></tr></thead><tbody>${res.map(r=>`<tr><td>${esc(r.t)}</td><td>${r.n}</td>${cols.map(c=>`<td>${dv(r[c[1]],c[2])}</td>`).join('')}<td>${r.trig>0?'+':''}${Math.round(r.trig*100)} pts</td></tr>`).join('')}</tbody></table></div>`;
+}
+let RES={};
+function renderMakers(rows){
+  const lm=compare(rows,'lonelyFrom').filter(r=>r.lonely!=null).sort((a,b)=>b.lonely-a.lonely||b.trig-a.trig);
+  table($('lonelyMakers'),lm,[['Loneliness','lonely',true],['Next day','next',true]],'Tag what made you lonely on at least 2 days to see this.');
+  const hasLoved=rows.filter(e=>e.loved!=null).length>=4;
+  const lv=compare(rows,'lovedBy').sort((a,b)=>hasLoved?(b.loved??-99)-(a.loved??-99):(a.lonely??99)-(b.lonely??99));
+  table($('loveMakers'),lv,[['Felt loved','loved',false],['Loneliness','lonely',true]],'Tag what made you feel loved on at least 2 days to see this.');
+  const hp=compare(rows,'helped').filter(r=>r.lonely!=null).sort((a,b)=>a.lonely-b.lonely);
+  table($('helps'),hp,[['Loneliness','lonely',true],['Next day','next',true]],'Tag what you did on at least 2 days (and leave it off on at least 2 others) to compare.');
+  RES={lm,lv,hp};
+  const mom=(k,el)=>{const m=Object.values(data()).filter(e=>e[k]).sort((a,b)=>a.date<b.date?1:-1).slice(0,6);
+    $(el).innerHTML=m.length?m.map(e=>`<div class="moment"><span>${esc(fmtDate(e.date))}</span>${esc(e[k])}</div>`).join(''):'<div class="empty">Nothing written yet.</div>'};
+  mom('low','lows');mom('high','highs');
+}
+function renderPlan(enough,run,al){
+  const li=a=>a.length?`<ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`:'';
+  const protect=[];
+  if(enough)protect.push(`Aim for about <b>${enough.l}</b> a day with people${win>1?` (averaged over ${win} days)`:''}.`);
+  if(lastDrain)protect.push(`Past about <b>${lastDrain.l}</b> you get drained, so leave quiet time after big days.`);
+  if(run){const prev=run.lo>0?run.lo-1:0;protect.push(prev>0?`Don't let it go more than <b>${prev} day${prev>1?'s':''}</b> without close connection. Book something before you hit ${run.l.toLowerCase()}.`:`Close connection matters to you daily. Plan at least a short real conversation every day.`)}
+  if(al)protect.push(`Days with <b>${al.l}</b> alone are risky. On those days, plan a call or an outing ahead of time.`);
+  const love=RES.lv.filter(r=>(r.loved??0)>0||(r.lonely??0)<0).slice(0,4).map(r=>`<b>${esc(r.t)}</b>${r.loved!=null?` (felt loved +${r1(r.loved)})`:r.lonely!=null?` (loneliness ${r1(r.lonely)})`:''}`);
+  const help=RES.hp.filter(r=>r.lonely<0).slice(0,3).map(r=>`<b>${esc(r.t)}</b> (loneliness ${r1(r.lonely)})`);
+  const watch=RES.lm.filter(r=>r.lonely>0||r.trig>0).slice(0,4).map(r=>`<b>${esc(r.t)}</b>${r.lonely!=null?` (+${r1(r.lonely)} lonelier`:''}${r.trig>0?`, triggered ${Math.round(r.trig*100)} pts more often`:''})`);
+  const firstHelp=RES.hp.find(r=>r.lonely<0)||RES.lv.find(r=>(r.loved??0)>0);
+  const none='<p class="hint" style="margin:0">Not enough entries yet. This fills in as you log.</p>';
+  $('plan').innerHTML=`<div class="card p1"><h3>Your limits</h3>${protect.length?li(protect):none}</div>
+  <div class="card p2"><h3>Plan more of</h3>${love.length||help.length?`${love.length?`<p style="margin:0 0 4px">What makes you feel loved:</p>${li(love)}`:''}${help.length?`<p style="margin:10px 0 4px">What you can do yourself:</p>${li(help)}`:''}`:none}</div>
+  <div class="card p3"><h3>Watch out for</h3>${watch.length?li(watch)+(firstHelp?`<p style="margin:10px 0 0;font-size:15px">When one of these comes up, try <b>${esc(firstHelp.t)}</b> early, before the loneliness builds.</p>`:''):none}</div>`;
 }
 function renderKpis(rows){
   const last=rows.slice(-14);
@@ -355,7 +428,7 @@ const ro=new ResizeObserver(()=>renderTimeline());ro.observe($('tl'));
 function renderList(){
   const rows=Object.values(data()).sort((a,b)=>a.date<b.date?1:-1);
   if(!rows.length){$('list').innerHTML='<div class="empty">No entries yet.</div>';return}
-  $('list').innerHTML=`<table class="stack"><thead><tr><th>Date</th><th>With people</th><th>Alone</th><th>Lonely</th><th>Steady</th><th>Triggered</th><th>Helped</th><th></th></tr></thead><tbody>${rows.map(e=>`<tr><td>${esc(fmtDate(e.date))} ${esc(e.date.slice(0,4))}</td><td>${r1((e.deep||0)+(e.light||0)+(e.online||0))}h <span class="hint">(${r1(e.deep||0)} close)</span></td><td>${r1(e.alone||0)}h</td><td>${e.lonely??''}</td><td>${e.ok??''}</td><td>${e.triggered?'Yes'+(e.trigger?': '+esc(e.trigger):''):'No'}</td><td>${esc((e.helped||[]).join(', '))}</td><td>${demo?'':`<div class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" data-edit="${esc(e.date)}">Edit</button><button type="button" data-del="${esc(e.date)}">Delete</button></div>`}</td></tr>`).join('')}</tbody></table>`;
+  $('list').innerHTML=`<table class="stack"><thead><tr><th>Date</th><th>With people</th><th>Alone</th><th>Lonely</th><th>Loved</th><th>Triggered</th><th>Made lonely</th><th>Felt loved by</th><th></th></tr></thead><tbody>${rows.map(e=>`<tr><td>${esc(fmtDate(e.date))} ${esc(e.date.slice(0,4))}</td><td>${r1((e.deep||0)+(e.light||0)+(e.online||0))}h <span class="hint">(${r1(e.deep||0)} close)</span></td><td>${r1(e.alone||0)}h</td><td>${e.lonely??''}</td><td>${e.loved??''}</td><td>${e.triggered?'Yes'+(e.trigger?': '+esc(e.trigger):''):'No'}</td><td>${esc((e.lonelyFrom||[]).join(', '))}</td><td>${esc((e.lovedBy||[]).join(', '))}</td><td>${demo?'':`<div class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" data-edit="${esc(e.date)}">Edit</button><button type="button" data-del="${esc(e.date)}">Delete</button></div>`}</td></tr>`).join('')}</tbody></table>`;
 }
 let pendingDel=null;
 $('list').addEventListener('click',e=>{
@@ -367,12 +440,14 @@ $('list').addEventListener('click',e=>{
 function render(){
   const rows=sorted();
   renderKpis(rows);
-  const enough=renderGradient(rows),run=renderRunway(rows),al=renderAlone(rows),help=renderHelps(rows);
+  const enough=renderGradient(rows),run=renderRunway(rows),al=renderAlone(rows);renderMakers(rows);renderPlan(enough,run,al);
   renderTimeline();renderList();
   const bits=[];
   if(enough)bits.push(`About ${enough.l} a day with people keeps your loneliness low.`);
   if(run)bits.push(`Triggers pick up after ${run.l.toLowerCase()} without close connection.`);
-  if(help)bits.push(`"${help.t}" lines up with feeling less lonely.`);
+  const lm=RES.lm[0],lv=RES.lv.find(r=>(r.loved??0)>0||(r.lonely??0)<0);
+  if(lm&&lm.lonely>0)bits.push(`"${lm.t}" hits you hardest.`);
+  if(lv)bits.push(`"${lv.t}" makes you feel most loved.`);
   $('finding').textContent=bits.length?bits.join(' '):rows.length?`${rows.length} day${rows.length>1?'s':''} logged. The pattern gets clearer around 2–3 weeks of entries.`:'Log a few days, or fill in past ones, and your pattern will show up here.';
 }
 
@@ -400,7 +475,12 @@ function makeDemo(){
     const lonely=Math.max(0,Math.min(10,Math.round(7-tot*1.1+since*0.9+(rnd()*3-1.5))));
     const drained=tot>6?Math.min(10,Math.round(tot-1)):Math.round(rnd()*3);
     const helped=[];if(rnd()<0.35)helped.push('Walk outside');if(deep)helped.push('Saw someone in person');if(rnd()<0.3)helped.push('Journaling');if(online>1)helped.push('Called a friend');if(rnd()<0.2)helped.push('Music');
-    out[date]={date,deep,light,online,alone:Math.max(0,16-tot-Math.round(rnd()*4)),lonely,ok:Math.max(0,10-lonely+Math.round(rnd()*2)-1),drained,triggered:lonely>=7&&rnd()<0.75,trigger:'',helped,note:''};
+    const lonelyFrom=[],lovedBy=[];const dow=parse(date).getDay();
+    if(since>=2&&rnd()<0.6)lonelyFrom.push('Long stretch alone');if((dow===0||dow===6)&&!deep&&rnd()<0.7)lonelyFrom.push('Weekend or evening with nothing planned');if(rnd()<0.15)lonelyFrom.push('Saw others together online');if(rnd()<0.1)lonelyFrom.push('Plans fell through');
+    if(deep>=1&&rnd()<0.7)lovedBy.push('Real one-on-one time');if(online&&rnd()<0.4)lovedBy.push('Someone reached out first');if(deep>=2&&rnd()<0.5)lovedBy.push('Deep conversation');if(light&&rnd()<0.3)lovedBy.push('Laughed with someone');
+    const lb=lonelyFrom.length*0.8;const l2=Math.max(0,Math.min(10,lonely+Math.round(lb)));
+    const loved=Math.max(0,Math.min(10,Math.round(2+lovedBy.length*2+deep*0.6+rnd()*2-lonelyFrom.length)));
+    out[date]={date,deep,light,online,alone:Math.max(0,16-tot-Math.round(rnd()*4)),lonely:l2,ok:Math.max(0,10-l2+Math.round(rnd()*2)-1),drained,loved,triggered:l2>=7&&rnd()<0.75,trigger:'',helped,lonelyFrom,lovedBy,low:i<6&&lonelyFrom.length?'Demo: quiet evening, nobody around':'',high:i<6&&lovedBy.length?'Demo: long talk that felt really close':'',note:''};
   }
   return out;
 }
@@ -419,7 +499,9 @@ $('doImp').onclick=async()=>{
     const opt=v=>v===''||v==null?null:Math.max(0,Math.min(10,num(v)));
     const e={date,deep:num(r.deep),light:num(r.light),online:num(r.online),alone:num(r.alone),lonely:opt(r.lonely),ok:opt(r.ok),drained:opt(r.drained),
       triggered:r.triggered===true||/^(y|yes|true|1)$/i.test(String(r.triggered||'')),trigger:String(r.trigger||''),
-      helped:Array.isArray(r.helped)?r.helped.map(String):String(r.helped||'').split(';').map(s=>s.trim()).filter(Boolean),note:String(r.note||''),savedAt:new Date().toISOString()};
+      loved:opt(r.loved),low:String(r.low||''),high:String(r.high||''),note:String(r.note||''),savedAt:new Date().toISOString()};
+    const list=v=>Array.isArray(v)?v.map(String):String(v||'').split(';').map(s=>s.trim()).filter(Boolean);
+    e.helped=list(r.helped);e.lonelyFrom=list(r.lonelyFrom??r.lonelyfrom);e.lovedBy=list(r.lovedBy??r.lovedby);
     if(e.lonely==null)continue;await save(e);n++}
   $('impStatus').textContent=`Imported ${n} day${n===1?'':'s'}.`;
 };
