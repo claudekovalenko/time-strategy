@@ -547,6 +547,7 @@ $('where').textContent='Your entries are saved only on this device. Tap Download
     if(!window.claude||!claude.use)return;
     db=await claude.use('db');if(!db)return;
     coll=db.collection('entries');
+    db.doc('settings/tags').get().then(snap=>{if(!snap.exists)return;const t=snap.data()||{};for(const g in customTags)for(const x of(t[g]||[]))if(typeof x==='string'&&!customTags[g].includes(x))customTags[g].push(x);paintTags()}).catch(()=>{});
     const timer=setTimeout(()=>{$('where').textContent='Could not reach your saved entries, so they stay in this browser for now.'},10000);
     let first=true;
     coll.onSnapshot(snap=>{
