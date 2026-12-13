@@ -134,7 +134,7 @@ footer{padding:40px 0 60px;color:var(--mute);font-size:14px}
       <label>Did you get triggered?</label>
       <div class="row"><button type="button" id="trigNo" class="on">No</button><button type="button" id="trigYes">Yes</button></div>
       <div id="trigWrap" hidden><label for="trigger">What set it off?</label><input id="trigger" placeholder="e.g. no one texted back all evening"></div>
-      <div class="tagGroup" data-g="lonelyFrom"><label>What made you feel lonely? <span class="hint">tap all that apply</span></label></div>
+      <div class="tagGroup" data-g="lonelyFrom"><label>What made you feel lonely or unsettled? <span class="hint">tap all that apply</span></label></div>
       <div class="tagGroup" data-g="lovedBy"><label>What made you feel loved or good?</label></div>
       <div class="tagGroup" data-g="helped"><label>What did you do today? <span class="hint">including apps, so you can see what they do to you</span></label></div>
       <label for="low">Loneliest moment <span class="hint">optional</span></label>
@@ -187,7 +187,7 @@ footer{padding:40px 0 60px;color:var(--mute);font-size:14px}
     <h2>What makes you lonely, and what makes you feel loved</h2>
     <p class="sub">Each thing you've tagged at least twice, compared with days it didn't happen. Numbers are points on the 0–10 scale. Green is good for you, red is hard on you. These show what tends to happen together, not proof that one causes the other.</p>
     <div class="grid2">
-      <div class="card"><h3>Lonely-makers</h3><p class="hint" style="font-size:14px;margin:4px 0 10px">Ranked by how much lonelier you felt on those days.</p><div id="lonelyMakers"></div></div>
+      <div class="card"><h3>Lonely and unsettled makers</h3><p class="hint" style="font-size:14px;margin:4px 0 10px">Ranked by how much lonelier you felt on those days.</p><div id="lonelyMakers"></div></div>
       <div class="card"><h3>Love-makers</h3><p class="hint" style="font-size:14px;margin:4px 0 10px">Ranked by how much more loved you felt on those days.</p><div id="loveMakers"></div></div>
     </div>
     <div class="grid2" style="margin-top:20px">
@@ -243,7 +243,7 @@ const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 const r1=n=>Math.round(n*10)/10;
 const GROUPS={
-  lonelyFrom:['Felt rejected','Felt unseen emotionally','No one took care of how I felt','Left out or not invited','Felt like I didn\'t fit in','No one reached out','Plans fell through','Conflict or tension','Missing someone','Long stretch alone'],
+  lonelyFrom:['Felt rejected','Felt unseen emotionally','No one took care of how I felt','Left out or not invited','Felt like I didn\'t fit in','No one reached out','Plans fell through','Stuck deliberating on a decision','Conflict or tension','Missing someone','Long stretch alone'],
   lovedBy:['Someone saw how I really felt','Someone took care of my feelings','Felt wanted or chosen','Got included or invited','Someone reached out first','Real one-on-one time','Deep conversation','Felt respected or looked up to','Hug or physical closeness','Kind or encouraging words','Someone remembered something','Laughed with someone','Time with family','Felt grateful','Deeply prioritized what matters to me','Did what I wanted, not what I\'m supposed to'],
   helped:['Used a dating app','Scrolled social media','Took a break from social media','Time to think and prioritize','Called a friend','Texted someone first','Made plans ahead','Walk outside','Exercise','Church or group','Prayer','Journaling','Music','Rest or nap','Cooked a real meal','Got out of the house','Therapy']
 };
