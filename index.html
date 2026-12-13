@@ -532,6 +532,7 @@ $('dlJson').onclick=()=>{
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='connection-backup-'+ymd(new Date())+'.json';document.body.appendChild(a);a.click();a.remove();
     $('impStatus').textContent='Backup downloaded.'}catch(e){$('impStatus').textContent='Download was blocked here. Use Copy instead.'}
 };
+if(window.top!==window)$('dlJson').hidden=true; /* downloads don't work inside Claude; Copy does */
 /* installed app: keep storage and work offline */
 if(location.protocol==='https:'&&window.top===window){
   try{navigator.storage?.persist?.()}catch(e){}
