@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>What makes me lonely, what makes me feel loved</title>
-<meta name="claude:search" content="A simple personal page with two ranked lists: what makes the person feel lonely and what makes them feel loved, built from short moments they tell Claude in chat. Below the lists is a feed of recent moments in their own words. Similar to a mood journal or feelings log.">
+<title>What makes me lonely</title>
+<meta name="claude:search" content="A simple personal page ranking what makes the person feel lonely, built from short moments they tell Claude in chat, with a check on how long they do fine alone and a feed of recent moments in their own words. Similar to a mood journal or feelings log.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -21,7 +21,7 @@ h2{font-size:22px;font-weight:600}
 .wrap{max-width:1100px;margin:0 auto;padding:0 clamp(16px,4vw,32px)}
 header{background:var(--plum);color:#fbefff;padding:28px 0 84px}
 #finding{font-family:Outfit,sans-serif;font-size:clamp(18px,2.6vw,22px);margin-top:14px;max-width:56ch;color:#fff}
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:-60px}
+.two{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;margin-top:-60px}
 @media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
 .card.l{border-top:6px solid var(--lonely)}.card.v{border-top:6px solid var(--loved)}
@@ -44,17 +44,16 @@ footer{padding:36px 0 50px;color:var(--mute);font-size:14px}
 </head>
 <body>
 <header><div class="wrap">
-  <h1>What makes me lonely, what makes me feel loved</h1>
-  <div id="finding">Tell Claude a moment in chat, like "got passed on Hinge again, stung like a 4." It shows up here.</div>
+  <h1>What makes me lonely</h1>
+  <div id="finding">When something makes you feel lonely, tell Claude in one line. It shows up here.</div>
 </div></header>
 <div class="wrap">
   <div class="two">
-    <div class="card l"><h2>Makes me lonely</h2><p class="hint">Ranked by how often and how hard it hits.</p><div id="lonely"></div></div>
-    <div class="card v"><h2>Makes me feel loved</h2><p class="hint">Ranked by how often and how much it lifts you.</p><div id="loved"></div></div>
+    <div class="card l"><h2>Ranked by how often and how hard it hits</h2><p class="hint">Avoid these, and your time alone stays good.</p><div id="lonely"></div></div>
   </div>
   <section>
     <div class="card" style="border-top:6px solid var(--plum)">
-      <h2>How long can I go without people?</h2>
+      <h2>Am I okay alone?</h2>
       <p class="hint">Tell Claude when you spend real time with people ("hung out with the guys for 3 hours"). Each lonely moment is then matched with how long it had been.</p>
       <div id="alone"></div>
     </div>
@@ -100,13 +99,11 @@ function renderAlone(){
 function render(){
   const L=rank('lonely'),V=rank('loved');
   list('lonely',L,'Nothing yet. Tell Claude when something makes you feel lonely.');
-  list('loved',V,'Nothing yet. Tell Claude when something makes you feel loved.');
-  const rec=[...all].sort((a,b)=>(b.date+(b.savedAt||''))>(a.date+(a.savedAt||''))?1:-1).slice(0,30);
+  const rec=[...all].filter(x=>x.kind!=='loved').sort((a,b)=>(b.date+(b.savedAt||''))>(a.date+(a.savedAt||''))?1:-1).slice(0,30);
   $('moments').innerHTML=rec.length?rec.map(x=>`<div class="m"><span class="d">${esc(fmt(x.date))}</span><span class="dot" style="background:var(--${x.kind==='loved'?'loved':x.kind==='people'?'mute':'lonely'})"></span><div><div class="t">${esc(x.text)}</div><div class="tag">${x.kind==='people'?'With people':esc(x.tag||'')}${x.strength?' · '+esc(x.strength)+'/5':''}${x.source==='conversation'?' · from what you told Claude':''}</div></div></div>`).join(''):'<div class="empty">Your moments will appear here in your own words.</div>';
   renderAlone();
   const bits=[];
-  if(L[0])bits.push(`${L[0].t} hits you hardest.`);
-  if(V[0])bits.push(`${V[0].t} lifts you most.`);
+  if(L[0])bits.push(`${L[0].t} hits you hardest.`);if(L[1])bits.push(`Then ${L[1].t.toLowerCase()}.`);
   if(bits.length)$('finding').textContent=bits.join(' ');
 }
 render();
@@ -121,7 +118,7 @@ render();
       clearTimeout(timer);
       all=snap.docs.map(d=>d.data()).filter(x=>x&&x.kind&&x.date);
       render();
-      $('where').textContent=`${all.filter(x=>x.kind!=='people').length} moments so far. Private to you.`;
+      $('where').textContent=`${all.filter(x=>x.kind==='lonely').length} lonely moments so far. Private to you.`;
     },()=>{clearTimeout(timer);$('where').textContent='Could not load your moments. Try reopening the page.'});
   }catch(e){}
 })();
