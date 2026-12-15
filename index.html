@@ -38,6 +38,7 @@ section{padding:36px 0 0}
 .m .d{color:var(--mute);font-size:14px}
 .dot{width:12px;height:12px;border-radius:50%;margin-top:6px}
 .m .t{font-size:16px}.m .tag{color:var(--mute);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 18px}.chip{border-radius:99px;padding:6px 12px;font-size:14px;font-weight:600;border:1px solid var(--line)}.chip b{font-family:Outfit,sans-serif;margin-left:6px}.chip.lo{background:var(--lonelyT)}.chip.go{background:var(--lovedT)}.chip.z{opacity:.5;font-weight:500}.chips+h3,.cats h3{margin:0}
 .empty{color:var(--mute);padding:14px;border:1px dashed var(--line);border-radius:10px;font-size:15px}
 footer{padding:36px 0 50px;color:var(--mute);font-size:14px}
 </style>
@@ -51,6 +52,11 @@ footer{padding:36px 0 50px;color:var(--mute);font-size:14px}
   <div class="two">
     <div class="card l"><h2>Ranked by how often and how hard it hits</h2><p class="hint">Avoid these, and your time alone stays good.</p><div id="lonely"></div></div>
   </div>
+  <section>
+    <h2>Categories that come up</h2>
+    <p class="hint">Every category so far, with how many times it's come up. Faded ones haven't happened yet.</p>
+    <div class="card"><div id="cats"></div></div>
+  </section>
   <section>
     <div class="card" style="border-top:6px solid var(--plum)">
       <h2>Am I okay alone?</h2>
@@ -96,12 +102,20 @@ function renderAlone(){
   const med=gaps.length?gaps[Math.floor((gaps.length-1)/2)]:null;
   $('alone').innerHTML=`<div style="display:flex;gap:28px;flex-wrap:wrap;margin-top:6px"><div><div style="font:700 40px/1 Outfit,sans-serif">${since}</div><div class="hint" style="margin:4px 0 0">day${since===1?'':'s'} since you were last with people</div></div>${med!=null?`<div><div style="font:700 40px/1 Outfit,sans-serif">${med}</div><div class="hint" style="margin:4px 0 0">typical days alone before a lonely moment (${gaps.length} moment${gaps.length===1?'':'s'})</div></div>`:''}</div>${gaps.length<4?'<p class="hint" style="margin-top:12px">This gets reliable after a few weeks of moments.</p>':''}`;
 }
+let TAGS={lonely:[],loved:[]};
+function renderCats(){
+  const grp=(kind,cls,title)=>{const c={};for(const t of TAGS[kind]||[])c[t]=0;for(const x of all)if(x.kind===kind)c[x.tag||'Other']=(c[x.tag||'Other']||0)+1;
+    const rows=Object.entries(c).sort((a,b)=>b[1]-a[1]);
+    return `<h3 style="font:600 16px Outfit,sans-serif">${title}</h3><div class="chips">${rows.length?rows.map(([t,n])=>`<span class="chip ${cls}${n?'':' z'}">${esc(t)}<b>${n}</b></span>`).join(''):'<span class="hint">None yet.</span>'}</div>`};
+  const urges=all.filter(x=>x.urge).length;
+  $('cats').innerHTML=grp('lonely','lo','Lonely or unsettled')+grp('loved','go','Good for me')+(urges?`<p style="margin:0;font-size:15px"><b>${urges}</b> moment${urges>1?'s':''} came with an urge.</p>`:'');
+}
 function render(){
   const L=rank('lonely'),V=rank('loved');
   list('lonely',L,'Nothing yet. Tell Claude when something makes you feel lonely.');
   const rec=[...all].filter(x=>x.kind!=='loved').sort((a,b)=>(b.date+(b.savedAt||''))>(a.date+(a.savedAt||''))?1:-1).slice(0,30);
-  $('moments').innerHTML=rec.length?rec.map(x=>`<div class="m"><span class="d">${esc(fmt(x.date))}</span><span class="dot" style="background:var(--${x.kind==='loved'?'loved':x.kind==='people'?'mute':'lonely'})"></span><div><div class="t">${esc(x.text)}</div><div class="tag">${x.kind==='people'?'With people':esc(x.tag||'')}${x.strength?' · '+esc(x.strength)+'/5':''}${x.source==='conversation'?' · from what you told Claude':''}</div></div></div>`).join(''):'<div class="empty">Your moments will appear here in your own words.</div>';
-  renderAlone();
+  $('moments').innerHTML=rec.length?rec.map(x=>`<div class="m"><span class="d">${esc(fmt(x.date))}</span><span class="dot" style="background:var(--${x.kind==='loved'?'loved':x.kind==='people'?'mute':'lonely'})"></span><div><div class="t">${esc(x.text)}</div><div class="tag">${x.kind==='people'?'With people':esc(x.tag||'')}${x.strength?' · '+esc(x.strength)+'/5':''}${x.source==='conversation'?' · from what you told Claude':''}${x.urge?' · came with an urge':''}</div></div></div>`).join(''):'<div class="empty">Your moments will appear here in your own words.</div>';
+  renderAlone();renderCats();
   const bits=[];
   if(L[0])bits.push(`${L[0].t} hits you hardest.`);if(L[1])bits.push(`Then ${L[1].t.toLowerCase()}.`);
   if(bits.length)$('finding').textContent=bits.join(' ');
@@ -113,6 +127,7 @@ render();
     const db=await claude.use('db');
     if(!db){$('where').textContent='Your saved moments are not available right now.';return}
     const timer=setTimeout(()=>{$('where').textContent='Could not load your moments. Try reopening the page.'},10000);
+    db.doc('settings/tags').get().then(snap=>{if(snap.exists){const t=snap.data();TAGS={lonely:t.lonely||[],loved:t.loved||[]};renderCats()}}).catch(()=>{});
     db.doc('settings/notes').get().then(snap=>{const n=snap.exists?snap.data():{};const items=[...(n.insights||[]),...(n.questions||[]).map(q=>'Still figuring out: '+q)];$('notes').innerHTML=items.map(t=>`<li>${esc(t)}</li>`).join('')}).catch(()=>{});
     db.collection('moments').onSnapshot(snap=>{
       clearTimeout(timer);
